@@ -1,0 +1,63 @@
+####################################
+# Visual Studio
+####################################
+.vs/
+*.user
+*.suo
+
+####################################
+# Build outputs
+####################################
+bin/
+obj/
+packages/
+
+####################################
+# NuGet
+####################################
+*.nupkg
+
+####################################
+# Logs
+####################################
+*.log
+
+####################################
+# OS files
+####################################
+Thumbs.db
+.DS_Store
+
+####################################
+# Runtime / Temp Reports (WAM specific)
+####################################
+Site/tempReports/
+Site/tempReports/**
+Site/tempReports/**/*.png
+Site/tempReports/**/*.jpg
+Site/tempReports/**/*.gif
+Site/tempReports/**/*_pages.zip
+Site/tempReports/**/*.cld
+Site/tempReports/**/*.zip
+
+####################################
+# Build & Publish artifacts
+####################################
+*.publishproj
+
+####################################
+# Config (Environment specific)
+####################################
+Site/web.config
+Site/web.*.config
+Site/webFresh.config
+
+####################################
+# Licenses
+####################################
+*.licx
+
+####################################
+# IIS / ASP.NET temp
+####################################
+App_Data/

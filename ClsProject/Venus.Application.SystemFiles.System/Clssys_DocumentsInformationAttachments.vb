@@ -1,0 +1,549 @@
+﻿Public Class Clssys_DocumentsInformationAttachmentsBases
+    Inherits ClsDataAcessLayer
+
+#Region "Class Constructors"
+    Public Sub New(ByVal Page As Web.UI.Page)
+        MyBase.New(Page)
+        mTable = " sys_ObjectsAttachments "
+        mInsertParameter = " ObjectID,RecordId,EngName,ArbName,ArbName4S,FolderName,FileName,ExpiryDate,Remarks,RegUserID,RegComputerID "
+        mInsertParameterValues = " @ObjectID,@RecordId,@EngName,@ArbName,@ArbName4S,@FolderName,@FileName,@ExpiryDate,@Remarks,@RegUserID,@RegComputerID "
+        mUpdateParameter = " ObjectID=@ObjectID,RecordId=@RecordId,EngName=@EngName,ArbName=@ArbName,ArbName4S=@ArbName4S,FolderName=@FolderName,FileName=@FileName,ExpiryDate=@ExpiryDate,Remarks=@Remarks "
+        mSelectCommand = " Select * From  " & mTable
+        mInsertCommand = " insert into " & mTable & "( " & mInsertParameter & ")Values(" & mInsertParameterValues & ")"
+        mUpdateCommand = " Update " & mTable & " Set " & mUpdateParameter
+        mDeleteCommand = " Update " & mTable & " Set CancelDate=GetDate()"
+    End Sub
+#End Region
+
+#Region "Private Members"
+
+    Protected mID As Object
+    Private mObjectID As String
+    Private mRecordId As Object
+    Private mEngName As String
+    Private mArbName As String
+    Private mArbName4S As String
+    Private mFolderName As String
+    Private mFileName As String
+    Private mExpiryDate As Object
+    Private mRemarks As String
+    Private mRegUserID As Object
+    Private mRegComputerID As Object
+    Private mRegDate As Object
+    Private mCancelDate As Object
+
+#End Region
+
+#Region "Public property"
+    Public Property ID() As Object
+        Get
+            Return mID
+        End Get
+        Set(ByVal Value As Object)
+            mID = Value
+        End Set
+    End Property
+    Public Property DbObject() As String
+        Get
+            Return mObjectID
+        End Get
+        Set(ByVal Value As String)
+            mObjectID = Value
+        End Set
+    End Property
+    Public Property RecordId() As Object
+        Get
+            Return mRecordId
+        End Get
+        Set(ByVal Value As Object)
+            mRecordId = Value
+        End Set
+    End Property
+    Public Property EngName() As String
+        Get
+            Return mEngName
+        End Get
+        Set(ByVal Value As String)
+            mEngName = Value
+        End Set
+    End Property
+    Public Property ArbName() As String
+        Get
+            Return mArbName
+        End Get
+        Set(ByVal Value As String)
+            mArbName = Value
+            mArbName4S = mStringHandler.ReplaceHamza(Value)
+        End Set
+    End Property
+    
+    Public Property FolderName() As String
+        Get
+            Return mFolderName
+        End Get
+        Set(ByVal Value As String)
+            mFolderName = Value
+        End Set
+    End Property
+    Public Property FileName() As String
+        Get
+            Return mFileName
+        End Get
+        Set(ByVal Value As String)
+            mFileName = Value
+        End Set
+    End Property
+    Public Property ExpiryDate() As Object
+        Get
+            Return mExpiryDate
+        End Get
+        Set(ByVal Value As Object)
+            mExpiryDate = Value
+        End Set
+    End Property
+    Public Property Remarks() As String
+        Get
+            Return mRemarks
+        End Get
+        Set(ByVal Value As String)
+            mRemarks = Value
+        End Set
+    End Property
+    Public Property RegUserID() As Object
+        Get
+            Return mRegUserID
+        End Get
+        Set(ByVal Value As Object)
+            mRegUserID = Value
+        End Set
+    End Property
+    Public Property RegComputerID() As Object
+        Get
+            Return mRegComputerID
+        End Get
+        Set(ByVal Value As Object)
+            mRegComputerID = Value
+        End Set
+    End Property
+    Public Property RegDate() As Object
+        Get
+            Return mRegDate
+        End Get
+        Set(ByVal Value As Object)
+            mRegDate = Value
+        End Set
+    End Property
+    Public Property CancelDate() As Object
+        Get
+            Return mCancelDate
+        End Get
+        Set(ByVal Value As Object)
+            mCancelDate = Value
+        End Set
+    End Property
+   
+#End Region
+
+#Region "Public Function"
+    Public Function Find(ByVal Filter As String) As Boolean
+        Dim StrSelectCommand As String
+        Try
+            StrSelectCommand = mSelectCommand & IIf(Len(Filter) > 0, " Where IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1 And " & Filter, "  Where IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1 ")
+            mSqlDataAdapter = New SqlClient.SqlDataAdapter(StrSelectCommand, mConnectionString)
+            mDataSet = New DataSet
+            mSqlDataAdapter.Fill(mDataSet)
+            If mDataHandler.CheckValidDataObject(mDataSet) Then
+                GetParameter(mDataSet)
+            Else
+                Clear()
+            End If
+            If mID > 0 Then
+                Return True
+            End If
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrSelectCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function SaveUpdate(ByVal Filter As String) As Boolean
+        Dim strSQL As String
+        Dim Value As Integer
+        Try
+            strSQL = "Select ID From sys_DocumentsInformationAttachments Where " & Filter
+            mSqlCommand = New SqlClient.SqlCommand
+            mSqlCommand.Connection = New SqlClient.SqlConnection(mConnectionString)
+            mSqlCommand.CommandType = CommandType.Text
+            mSqlCommand.CommandText = strSQL
+            mSqlCommand.Connection.Open()
+            Value = mSqlCommand.ExecuteScalar()
+            mSqlCommand.Connection.Close()
+            If Value > 0 Then
+                Update(Filter)
+            Else
+                Save()
+            End If
+            Return True
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(strSQL, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function Save() As Boolean
+        Try
+            mSqlCommand = New SqlClient.SqlCommand
+            mSqlCommand.Connection = New SqlClient.SqlConnection(mConnectionString)
+            mSqlCommand.CommandType = CommandType.Text
+            mSqlCommand.CommandText = mInsertCommand
+            SetParameter(mSqlCommand)
+            mSqlCommand.Connection.Open()
+            mSqlCommand.ExecuteNonQuery()
+            mSqlCommand.Connection.Close()
+            Return True
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(mInsertCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function Update(ByVal Filter As String) As Boolean
+        Dim StrUpdateCommand As String
+        Dim CLsWebHandlar As New Venus.Shared.Web.WebHandler()
+        Try
+            StrUpdateCommand = mUpdateCommand & IIf(Len(Filter) > 0, " Where " & Filter, "")
+            mSqlCommand = New SqlClient.SqlCommand
+            mSqlCommand.Connection = New SqlClient.SqlConnection(mConnectionString)
+            mSqlCommand.CommandType = CommandType.Text
+            mSqlCommand.CommandText = StrUpdateCommand
+            SetParameter(mSqlCommand)
+            CLsWebHandlar.Add2History(mConnectionString, mID, mTable, "", "", "", Me.mDataBaseUserRelatedID, mSqlCommand, "")
+            Return True
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrUpdateCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function Delete(ByVal Filter As String) As Boolean
+        Dim StrDeleteCommand As String
+        Try
+            StrDeleteCommand = mDeleteCommand & IIf(Len(Filter) > 0, " Where " & Filter, "")
+            mSqlCommand = New SqlClient.SqlCommand
+            mSqlCommand.Connection = New SqlClient.SqlConnection(mConnectionString)
+            mSqlCommand.CommandType = CommandType.Text
+            mSqlCommand.CommandText = StrDeleteCommand
+            SetParameter(mSqlCommand)
+            mSqlCommand.Connection.Open()
+            mSqlCommand.ExecuteNonQuery()
+            mSqlCommand.Connection.Close()
+            Return True
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrDeleteCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function DeleteAll(ByVal Filter As String) As Boolean
+        Dim StrDeleteCommand As String
+        Try
+            StrDeleteCommand = "Delete From " & mTable & IIf(Len(Filter) > 0, " Where " & Filter, "")
+            mSqlCommand = New SqlClient.SqlCommand
+            mSqlCommand.Connection = New SqlClient.SqlConnection(mConnectionString)
+            mSqlCommand.CommandType = CommandType.Text
+            mSqlCommand.CommandText = StrDeleteCommand
+            SetParameter(mSqlCommand)
+            mSqlCommand.Connection.Open()
+            mSqlCommand.ExecuteNonQuery()
+            mSqlCommand.Connection.Close()
+            Return True
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrDeleteCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+
+
+    Public Function Clear() As Boolean
+        Try
+            mID = 0
+            mObjectID = String.Empty
+            mRecordId = 0
+            mEngName = String.Empty
+            mArbName = String.Empty
+            mArbName4S = String.Empty
+            mFolderName = String.Empty
+            mFileName = String.Empty
+            mExpiryDate = Nothing
+            mRemarks = String.Empty
+            mRegUserID = 0
+            mRegComputerID = 0
+            mRegDate = Nothing
+            mCancelDate = Nothing
+
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase("", ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function FirstRecord() As Boolean
+        Dim StrSelectCommand As String
+        Try
+            StrSelectCommand = "SELECT TOP 1 * FROM " & mTable & " Where IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1  ORDER BY ID ASC"
+            mSqlDataAdapter = New SqlClient.SqlDataAdapter(StrSelectCommand, mConnectionString)
+            mDataSet = New DataSet
+            mSqlDataAdapter.Fill(mDataSet)
+            If mDataHandler.CheckValidDataObject(mDataSet) Then
+                GetParameter(mDataSet)
+                Return True
+            Else
+                Clear()
+            End If
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrSelectCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function LastRecord() As Boolean
+        Dim StrSelectCommand As String
+        Try
+            StrSelectCommand = "SELECT TOP 1 * FROM " & mTable & " Where IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1  ORDER BY ID DESC"
+            mSqlDataAdapter = New SqlClient.SqlDataAdapter(StrSelectCommand, mConnectionString)
+            mDataSet = New DataSet
+            mSqlDataAdapter.Fill(mDataSet)
+            If mDataHandler.CheckValidDataObject(mDataSet) Then
+                GetParameter(mDataSet)
+                Return True
+            Else
+                Clear()
+            End If
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrSelectCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function NextRecord() As Boolean
+        Dim StrSelectCommand As String
+        Try
+            StrSelectCommand = "SELECT TOP 1 * FROM " & mTable & " WHERE ID >" & mID & " And IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1  ORDER BY ID ASC"
+            mSqlDataAdapter = New SqlClient.SqlDataAdapter(StrSelectCommand, mConnectionString)
+            mDataSet = New DataSet
+            mSqlDataAdapter.Fill(mDataSet)
+            If mDataHandler.CheckValidDataObject(mDataSet) Then
+                GetParameter(mDataSet)
+                Return True
+            Else
+                Clear()
+            End If
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrSelectCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+    Public Function previousRecord() As Boolean
+        Dim StrSelectCommand As String
+        Try
+            StrSelectCommand = "SELECT TOP 1 * FROM " & mTable & " WHERE ID < " & mID & " And IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1  ORDER BY ID DESC"
+            mSqlDataAdapter = New SqlClient.SqlDataAdapter(StrSelectCommand, mConnectionString)
+            mDataSet = New DataSet
+            mSqlDataAdapter.Fill(mDataSet)
+            If mDataHandler.CheckValidDataObject(mDataSet) Then
+                GetParameter(mDataSet)
+                Return True
+            Else
+                Clear()
+            End If
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrSelectCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+#End Region
+
+#Region "Class Private Function"
+    Private Function GetParameter(ByVal Ds As DataSet) As Boolean
+        Dim clsCompanies As New Clssys_Companies(mPage)
+        clsCompanies.Find("ID = " & Me.MainCompanyID)
+        Dim ClsGHCalender As New Clssys_GHCalendar(mPage)
+        Try
+            With Ds.Tables(0).Rows(0)
+                mID = mDataHandler.DataValue_Out(.Item("ID"), SqlDbType.Int, True)
+                mObjectID = mDataHandler.DataValue_Out(.Item("ObjectID"), SqlDbType.VarChar)
+                mRecordId = mDataHandler.DataValue_Out(.Item("RecordID"), SqlDbType.Int, True)
+                mEngName = mDataHandler.DataValue_Out(.Item("EngName"), SqlDbType.VarChar)
+                mArbName = mDataHandler.DataValue_Out(.Item("ArbName"), SqlDbType.VarChar)
+                mArbName4S = mDataHandler.DataValue_Out(.Item("ArbName4S"), SqlDbType.VarChar)
+                mFolderName = mDataHandler.DataValue_Out(.Item("FolderName"), SqlDbType.VarChar)
+                mFileName = mDataHandler.DataValue_Out(.Item("FileName"), SqlDbType.VarChar)
+                'mExpiryDate = mDataHandler.DataValue_Out(.Item("ExpiryDate"), SqlDbType.DateTime)
+                If clsCompanies.IsHigry Then
+                    mExpiryDate = mDataHandler.DataValue_Out(ClsGHCalender.GetRelativeDate(.Item("ExpiryDate"), Clssys_GHCalendar.DateType.Hijri, Clssys_GHCalendar.Directions.Output), SqlDbType.DateTime)
+                Else
+                    mExpiryDate = mDataHandler.DataValue_Out(ClsGHCalender.GetRelativeDate(.Item("ExpiryDate"), Clssys_GHCalendar.DateType.Gregorian, Clssys_GHCalendar.Directions.Output), SqlDbType.DateTime)
+                End If
+                mRemarks = mDataHandler.DataValue_Out(.Item("Remarks"), SqlDbType.VarChar)
+                mRegUserID = mDataHandler.DataValue_Out(.Item("RegUserID"), SqlDbType.Int, True)
+                mRegComputerID = mDataHandler.DataValue_Out(.Item("RegComputerID"), SqlDbType.Int, True)
+                mRegDate = mDataHandler.DataValue_Out(.Item("RegDate"), SqlDbType.DateTime)
+                mCancelDate = mDataHandler.DataValue_Out(.Item("CancelDate"), SqlDbType.DateTime)
+            End With
+            Return True
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase("", ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+
+    Protected Function SetParameter(ByRef Sqlcommand As SqlClient.SqlCommand) As Boolean
+        Dim clsCompanies As New Clssys_Companies(mPage)
+        clsCompanies.Find("ID = " & Me.MainCompanyID)
+        Dim ClsGHCalender As New Clssys_GHCalendar(mPage)
+        Try
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@ObjectID", SqlDbType.VarChar)).Value = mDataHandler.DataValue_In(mObjectID, SqlDbType.VarChar)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@RecordId", SqlDbType.Int)).Value = mDataHandler.DataValue_In(mRecordId, SqlDbType.Int, True)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@EngName", SqlDbType.VarChar)).Value = mDataHandler.DataValue_In(mEngName, SqlDbType.VarChar)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@ArbName", SqlDbType.VarChar)).Value = mDataHandler.DataValue_In(mArbName, SqlDbType.VarChar)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@ArbName4S", SqlDbType.VarChar)).Value = mDataHandler.DataValue_In(mArbName4S, SqlDbType.VarChar)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@FolderName", SqlDbType.VarChar)).Value = mDataHandler.DataValue_In(mFolderName, SqlDbType.VarChar)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@FileName", SqlDbType.VarChar)).Value = mDataHandler.DataValue_In(mFileName, SqlDbType.VarChar)
+            'Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@ExpiryDate", SqlDbType.DateTime)).Value = mDataHandler.DataValue_In(mExpiryDate, SqlDbType.DateTime)
+            If clsCompanies.IsHigry Then
+                Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@ExpiryDate", SqlDbType.DateTime)).Value = mDataHandler.DataValue_In(ClsGHCalender.GetRelativeDate(mExpiryDate, Clssys_GHCalendar.DateType.Hijri, Clssys_GHCalendar.Directions.Input), SqlDbType.DateTime)
+            Else
+                Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@ExpiryDate", SqlDbType.DateTime)).Value = mDataHandler.DataValue_In(ClsGHCalender.GetRelativeDate(mExpiryDate, Clssys_GHCalendar.DateType.Gregorian, Clssys_GHCalendar.Directions.Input), SqlDbType.DateTime)
+            End If
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@Remarks", SqlDbType.VarChar)).Value = mDataHandler.DataValue_In(mRemarks, SqlDbType.VarChar)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@RegUserID", SqlDbType.Int)).Value = mDataHandler.DataValue_In(Me.DataBaseUserRelatedID, SqlDbType.Int, True)
+            Sqlcommand.Parameters.Add(New SqlClient.SqlParameter("@RegComputerID", SqlDbType.Int)).Value = mDataHandler.DataValue_In(mRegComputerID, SqlDbType.Int, True)
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase("", ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+#End Region
+
+#Region "Class Destructors"
+    Public Sub finalized()
+        mDataSet.Dispose()
+    End Sub
+#End Region
+
+End Class
+
+Public Class Clssys_DocumentsInformationAttachments
+    Inherits Clssys_DocumentsInformationAttachmentsBases
+
+    Public Sub New(ByVal page As Global.System.Web.UI.Page)
+        MyBase.New(page)
+    End Sub
+
+    Public Function GetDropDownList(ByVal DdlValues As Global.System.Web.UI.WebControls.DropDownList, ByVal NullNode As Boolean, Optional ByVal Filter As String = "") As Boolean
+        Dim ObjDataRow As DataRow
+        Dim StrSelectCommand As String
+        Dim ObjDataset As New DataSet
+        Dim Item As Global.System.Web.UI.WebControls.ListItem
+        Dim ObjNavigationHandler As New Venus.Shared.Web.NavigationHandler(mConnectionString)
+        Try
+
+            StrSelectCommand = mSelectCommand & IIf(Len(Filter) > 0, " Where IsNull(CancelDate,'')='' And IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1 And " & Filter, "  Where IsNull(CancelDate,'')='' And IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1 ")
+            ObjDataset = Microsoft.ApplicationBlocks.Data.SqlHelper.ExecuteDataset(mConnectionString, CommandType.Text, StrSelectCommand)
+            DdlValues.Items.Clear()
+
+            If NullNode Then
+                Item = New Global.System.Web.UI.WebControls.ListItem
+                'Item.Text = IIf(Me.mLangauge = Language.English, "[Select Your Choice]", " [ برجاء الاختيار ] ")
+                Item.Text = ObjNavigationHandler.SetLanguage(mPage, "[Select Your Choice]/[ برجاء الاختيار ]")
+                Item.Value = 0
+                DdlValues.Items.Add(Item)
+            End If
+
+            For Each ObjDataRow In ObjDataset.Tables(0).Rows
+                Item = New Global.System.Web.UI.WebControls.ListItem
+                'Item.Text = mDataHandler.DataValue(ObjDataRow("EngName"), SqlDbType.VarChar)
+                Item.Text = mDataHandler.DataValue(ObjDataRow(ObjNavigationHandler.SetLanguage(mPage, "EngName/ArbName")), SqlDbType.VarChar)
+                If (Item.Text.Trim = "") Then
+                    Item.Text = mDataHandler.DataValue(ObjDataRow(ObjNavigationHandler.SetLanguage(mPage, "ArbName/EngName")), SqlDbType.VarChar)
+                End If
+                Item.Value = ObjDataRow("ID")
+                DdlValues.SelectedValue = Item.Value
+                DdlValues.Items.Add(Item)
+            Next
+
+            If DdlValues.Items.Count > 0 Then
+                Return True
+            End If
+
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase("", ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        Finally
+            ObjDataset.Dispose()
+        End Try
+    End Function
+
+    Public Function GetList(ByVal DdlValues As Infragistics.WebUI.UltraWebGrid.ValueList) As Boolean
+        Dim ObjDataRow As DataRow
+        Dim StrCommandString As String
+        Dim ObjDataset As New DataSet
+        Dim Item As Infragistics.WebUI.UltraWebGrid.ValueListItem
+        Dim ObjNavigationHandler As New Venus.Shared.Web.NavigationHandler(mConnectionString)
+        Try
+
+            StrCommandString = "Select * From " & Me.mTable & " Where IsNull(CancelDate,'')='' And IsNull(dbo.hrs_GetRecordViewStatus(ID,'" & Me.mTable & "'," & Me.mDataBaseUserRelatedID & "," & Me.GroupID & "),0) <> 1 "
+            ObjDataset = Microsoft.ApplicationBlocks.Data.SqlHelper.ExecuteDataset(mConnectionString, CommandType.Text, StrCommandString)
+            DdlValues.ValueListItems.Clear()
+
+            For Each ObjDataRow In ObjDataset.Tables(0).Rows
+                Item = New Infragistics.WebUI.UltraWebGrid.ValueListItem
+                'Item.DisplayText = mDataHandler.DataValue(ObjDataRow("EngName"), SqlDbType.VarChar)
+                Item.DisplayText = mDataHandler.DataValue(ObjDataRow(ObjNavigationHandler.SetLanguage(mPage, "EngName/ArbName")), SqlDbType.VarChar)
+                If (Item.DisplayText.Trim = "") Then
+                    Item.DisplayText = mDataHandler.DataValue(ObjDataRow(ObjNavigationHandler.SetLanguage(mPage, "ArbName/EngName")), SqlDbType.VarChar)
+                End If
+                Item.DataValue = ObjDataRow("ID")
+                DdlValues.ValueListItems.Add(Item)
+            Next
+
+            If DdlValues.ValueListItems.Count > 0 Then
+                Return True
+            End If
+
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase("", ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+
+        Finally
+            ObjDataset.Dispose()
+        End Try
+
+    End Function
+
+    Public Function UpdateCanceled(ByVal Filter As String) As Boolean
+        Dim StrUpdateCommand As String
+        Dim CLsWebHandlar As New Venus.Shared.Web.WebHandler()
+        Try
+            StrUpdateCommand = mUpdateCommand & ", CancelDate = Null " & IIf(Len(Filter) > 0, " Where " & Filter, "")
+            mSqlCommand = New SqlClient.SqlCommand
+            mSqlCommand.Connection = New SqlClient.SqlConnection(mConnectionString)
+            mSqlCommand.CommandType = CommandType.Text
+            mSqlCommand.CommandText = StrUpdateCommand
+            SetParameter(mSqlCommand)
+            CLsWebHandlar.Add2History(mConnectionString, mID, mTable, "", "", "", Me.mDataBaseUserRelatedID, mSqlCommand, "")
+            Return True
+        Catch ex As Exception
+            mPage.Session.Add("ErrorValue", ex)
+            mErrorHandler.RecordExceptions_DataBase(StrUpdateCommand, ex, Err.Number, mDataBaseUserID, Venus.Shared.ErrorsHandler.eRecordingType.System_DataBase)
+            mPage.Response.Redirect("ErrorPage.aspx")
+        End Try
+    End Function
+End Class
